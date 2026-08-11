@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Worldline v1 - see everyone's time</title>
+<style>
+
+  body {
+    background: #1a1a2e;
+    color: white;
+    font-family: Arial, Helvetica, sans-serif;
+    padding: 20px;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    font-size: 28px;
+    margin-bottom: 5px;
+  }
+
+  p.subtitle {
+    color: #aaaaaa;
+    font-size: 14px;
+    margin-top: 0;
+    margin-bottom: 20px;
+  }
+
+  .box {
+    background: #24243e;
+    border: 1px solid #3a3a5a;
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+
+  label {
+    display: block;
+    font-size: 12px;
+    color: #999;
+    margin-bottom: 4px;
+  }
+
+  input, select {
+    background: #171728;
+    border: 1px solid #444466;
+    color: white;
+    padding: 7px;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+
+  input[type="number"] {
+    width: 55px;
+  }
+
+  button {
+    background: #f2c14e;
+    color: #222;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 13px;
+    margin-right: 6px;
+    margin-top: 6px;
+  }
+
+  button:hover {
+    background: #ffd769;
+  }
+
+  button.secondary {
+    background: #3a3a5a;
+    color: white;
+  }
+
+  button.secondary:hover {
+    background: #48486e;
+  }
+
+  #timeSlider {
+    width: 100%;
+    margin: 15px 0 5px 0;
+  }
+
+  #sliderTimeLabel {
+    font-size: 14px;
+    color: #f2c14e;
+    margin-bottom: 10px;
+  }
+
+  .myHoursRow {
+    font-size: 12px;
+    color: #999;
+    margin-bottom: 10px;
+  }
+  .myHoursRow input {
+    width: 45px;
+    margin: 0 4px;
+  }
+
+  .personRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-top: 1px solid #3a3a5a;
+  }
+
+  .personRow:first-child {
+    border-top: none;
+  }
+
+  .personName {
+    font-weight: bold;
+    width: 130px;
+  }
+
+  .personTz {
+    color: #888;
+    font-size: 11px;
+  }
+
+  .personHours {
+    color: #666;
+    font-size: 10px;
+    cursor: pointer;
+    text-decoration: underline dotted;
+  }
+  .personHours:hover {
+    color: #f2c14e;
+  }
+
+  .personTime {
+    font-family: monospace;
+    font-size: 16px;
+    width: 110px;
+    text-align: right;
+  }
+
+  .personDay {
+    font-size: 11px;
+    color: #999;
+    text-align: right;
+    width: 110px;
+  }
+
+  .dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 6px;
+  }
+  .dotGood { background: #4fb286; }
+  .dotOk { background: #e0a458; }
+  .dotBad { background: #c15c5c; }
+
+  .removeBtn {
+    background: transparent;
+    color: #c15c5c;
+    border: 1px solid #c15c5c;
+    padding: 3px 8px;
+    font-size: 12px;
+    margin-left: 10px;
+  }
+
+  #addPersonForm {
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid #3a3a5a;
+  }
+
+  .hoursInputRow {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+  }
+
+  #suggestionsBox {
+    margin-top: 10px;
+  }
+
+  .suggestionBtn {
+    background: #171728;
+    border: 1px solid #444466;
+    color: #f2c14e;
+    margin-bottom: 6px;
+  }
+
+  #copyPreview {
+    background: #171728;
+    border: 1px solid #444466;
+    border-radius: 6px;
+    padding: 10px;
+    font-family: monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    margin-top: 10px;
+    display: none;
+  }
+
+  .legendText {
+    font-size: 12px;
+    color: #999;
+    margin-top: 10px;
+  }
+
+  .versionTag {
+    display: inline-block;
+    background: #4fb286;
+    color: #0a1a12;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+
+</style>
+</head>
+<body>
+
+  <h1>Worldline <span class="versionTag">v1.0</span></h1>
+  <p class="subtitle">
+    Same idea as before - drag the slider, see everyone's local time. New in v1: real timezone
+    search instead of a short dropdown, working hours you can actually customize per person,
+    and a shareable link so I don't have to re-add my team on every device.
+  </p>
+
+  <div class="box">
+    <label for="dateInput">Date</label>
+    <input type="date" id="dateInput">
+    <button onclick="jumpToNow()">Now</button>
+    <button class="secondary" onclick="findBestTimes()">Find a good time for everyone</button>
+    <button class="secondary" onclick="copyShareLink()">Copy shareable link</button>
+
+    <div id="sliderTimeLabel">Your time: --:--</div>
+    <input type="range" id="timeSlider" min="0" max="1439" step="5" value="600" oninput="onSliderMove()">
+
+    <div class="myHoursRow">
+      My working hours:
+      <input type="number" id="myWorkStart" min="0" max="23" value="9" onchange="onMyHoursChange()"> to
+      <input type="number" id="myWorkEnd" min="0" max="23" value="18" onchange="onMyHoursChange()">
+      (24hr, used to color my own row)
+    </div>
+
+    <div id="peopleContainer"></div>
+
+    <p class="legendText">
+      <span class="dot dotGood"></span> within their working hours
+      &nbsp;&nbsp;
+      <span class="dot dotOk"></span> a bit early/late for them
+      &nbsp;&nbsp;
+      <span class="dot dotBad"></span> way outside their hours (probably asleep)
+      <br>
+      tip: click someone's hours under their name to change what "working hours" means for them
+    </p>
+
+    <div id="suggestionsBox"></div>
+
+    <div id="addPersonForm">
+      <label for="nameInput">Name</label>
+      <input type="text" id="nameInput" placeholder="e.g. Priya" onkeydown="if(event.key==='Enter'){addPerson();}">
+
+      <label for="tzInput" style="margin-top:8px;">Timezone (type to search)</label>
+      <input type="text" id="tzInput" list="tzOptions" placeholder="e.g. Berlin, Tokyo, Asia/Kolkata" onkeydown="if(event.key==='Enter'){addPerson();}">
+      <datalist id="tzOptions"></datalist>
+
+      <div class="hoursInputRow">
+        <label style="margin:0;">Working hours:</label>
+        <input type="number" id="newPersonWorkStart" min="0" max="23" value="9">
+        to
+        <input type="number" id="newPersonWorkEnd" min="0" max="23" value="18">
+      </div>
+
+      <br>
+      <button onclick="addPerson()">Add Person</button>
+    </div>
+  </div>
+
+  <div class="box">
+    <button onclick="copyMessage()">Copy time for Slack/Email</button>
+    <button class="secondary" id="previewToggleBtn" onclick="togglePreview()">Show preview</button>
+    <div id="copyPreview"></div>
+  </div>
+
+  <p class="legendText" style="text-align:center; margin-top: 4px;">
+    built because I got tired of doing this math by hand — v1.0
+  </p>
+
+<script>
+
+// ------------------------------------------------------------
+// Worldline v1.0
+//
+// Changes from v1:
+//  - real timezone search (Intl.supportedValuesOf) instead of my
+//    hand-typed list of ~30 zones. still fall back to the short
+//    list if the browser doesn't support that function, since
+//    apparently not every browser has it.
+//  - working hours are per-person now instead of hardcoded 9-6
+//    for everybody. click the little hours text under someone's
+//    name to change it.
+//  - "copy shareable link" button that shoves your people list
+//    into the URL so you can send it to someone / bookmark it.
+//    honestly not sure how useful this is if you're just opening
+//    a local file, but it works if this is hosted somewhere.
+// ------------------------------------------------------------
+
+// fallback list, only used if the browser can't give us the real one
+var fallbackTimezones = [
+  "Pacific/Honolulu", "America/Anchorage", "America/Los_Angeles", "America/Denver",
+  "America/Chicago", "America/New_York", "America/Sao_Paulo", "Atlantic/Reykjavik",
+  "Europe/London", "Europe/Madrid", "Europe/Paris", "Europe/Berlin", "Europe/Athens",
+  "Europe/Moscow", "Africa/Cairo", "Africa/Johannesburg", "Asia/Dubai", "Asia/Karachi",
+  "Asia/Kolkata", "Asia/Dhaka", "Asia/Bangkok", "Asia/Jakarta", "Asia/Shanghai",
+  "Asia/Hong_Kong", "Asia/Singapore", "Asia/Tokyo", "Asia/Seoul", "Australia/Perth",
+  "Australia/Sydney", "Pacific/Auckland"
+];
+
+function getTimezoneList() {
+  // Intl.supportedValuesOf gives literally every timezone the browser knows about.
+  // wrapped in try/catch because older browsers don't have it and it just throws.
+  try {
+    if (typeof Intl.supportedValuesOf === "function") {
+      var all = Intl.supportedValuesOf("timeZone");
+      if (all && all.length > 0) return all;
+    }
+  } catch (err) {
+    console.log("Intl.supportedValuesOf not available, using fallback list");
+  }
+  return fallbackTimezones;
+}
+
+var myTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+// this holds everyone I've added (not including "me")
+// each person now looks like: { id, name, tz, workStart, workEnd }
+var peopleList = [];
+
+var pickedDate = "";
+var sliderMinutes = 600;
+var lastSuggestions = [];
+
+// my own working hours, used to color my row same as everyone else
+var myWorkStart = 9;
+var myWorkEnd = 18;
+
+// -------------------- helper functions --------------------
+
+function pad(n) {
+  if (n < 10) return "0" + n;
+  return n;
+}
+
+function getTodayString() {
+  var d = new Date();
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+
+function getCurrentInstant() {
+  var pieces = pickedDate.split("-");
+  var year = parseInt(pieces[0]);
+  var month = parseInt(pieces[1]) - 1;
+  var day = parseInt(pieces[2]);
+  var midnight = new Date(year, month, day, 0, 0, 0);
+  return new Date(midnight.getTime() + sliderMinutes * 60000);
+}
+
+// works out good/ok/bad based on THIS person's working hours, not a fixed 9-6
+function getStatus(hourAsDecimal, workStart, workEnd) {
+  if (hourAsDecimal >= workStart && hourAsDecimal < workEnd) {
+    return "good";
+  }
+  // "ok" = up to 2 hours before start, or up to 3 hours after end
+  if (hourAsDecimal >= workStart - 2 && hourAsDecimal < workStart) {
+    return "ok";
+  }
+  if (hourAsDecimal >= workEnd && hourAsDecimal < workEnd + 3) {
+    return "ok";
+  }
+  return "bad";
+}
+
+function getTimeInfo(dateObj, tz, workStart, workEnd) {
+  var hourMinuteStr = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz, hour12: false, hour: "2-digit", minute: "2-digit"
+  }).format(dateObj);
+
+  var hour = parseInt(hourMinuteStr.split(":")[0]) % 24;
+  var minute = parseInt(hourMinuteStr.split(":")[1]);
+
+  var niceTime = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz, hour: "numeric", minute: "2-digit", hour12: true
+  }).format(dateObj);
+
+  var niceDay = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz, weekday: "short", month: "short", day: "numeric"
+  }).format(dateObj);
+
+  var hourAsDecimal = hour + minute / 60;
+  var status = getStatus(hourAsDecimal, workStart, workEnd);
+
+  return {
+    niceTime: niceTime,
+    niceDay: niceDay,
+    status: status,
+    hourAsDecimal: hourAsDecimal
+  };
+}
+
+// -------------------- drawing stuff on the page --------------------
+
+function fillTimezoneDropdown() {
+  var datalist = document.getElementById("tzOptions");
+  datalist.innerHTML = "";
+  var zones = getTimezoneList();
+  for (var i = 0; i < zones.length; i++) {
+    var opt = document.createElement("option");
+    opt.value = zones[i].replace(/_/g, " ");
+    datalist.appendChild(opt);
+  }
+}
+
+// turns whatever the user typed into the tz box into a real IANA zone name
+function resolveTypedTimezone(typed) {
+  var cleaned = typed.trim();
+  if (cleaned === "") return null;
+
+  // maybe they typed it exactly right already
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: cleaned }).format(new Date());
+    return cleaned;
+  } catch (err) {
+    // not a valid zone as typed, keep trying below
+  }
+
+  var zones = getTimezoneList();
+  var lower = cleaned.toLowerCase();
+
+  // try matching with spaces swapped back to underscores
+  var withUnderscores = cleaned.replace(/ /g, "_");
+  for (var i = 0; i < zones.length; i++) {
+    if (zones[i].toLowerCase() === withUnderscores.toLowerCase()) {
+      return zones[i];
+    }
+  }
+
+  // last resort: just find something that contains what they typed
+  for (var j = 0; j < zones.length; j++) {
+    if (zones[j].toLowerCase().indexOf(lower) !== -1) {
+      return zones[j];
+    }
+  }
+
+  return null;
+}
+
+function redrawEverything() {
+  var container = document.getElementById("peopleContainer");
+  container.innerHTML = "";
+
+  var currentInstant = getCurrentInstant();
+
+  container.appendChild(makePersonRow("You", myTimezone, currentInstant, true, null, myWorkStart, myWorkEnd));
+
+  for (var i = 0; i < peopleList.length; i++) {
+    var person = peopleList[i];
+    container.appendChild(makePersonRow(person.name, person.tz, currentInstant, false, person.id, person.workStart, person.workEnd));
+  }
+
+  var myInfo = getTimeInfo(currentInstant, myTimezone, myWorkStart, myWorkEnd);
+  document.getElementById("sliderTimeLabel").textContent =
+    "Your time: " + myInfo.niceTime + " (" + myInfo.niceDay + ")";
+
+  document.getElementById("timeSlider").value = sliderMinutes;
+}
+
+function makePersonRow(name, tz, instant, isMe, personId, workStart, workEnd) {
+  var info = getTimeInfo(instant, tz, workStart, workEnd);
+
+  var row = document.createElement("div");
+  row.className = "personRow";
+
+  var dotClass = "dotGood";
+  if (info.status === "ok") dotClass = "dotOk";
+  if (info.status === "bad") dotClass = "dotBad";
+
+  var hoursLabel = pad(workStart) + ":00-" + pad(workEnd) + ":00";
+
+  var nameHtml = "<div class='personName'>" + (isMe ? "⭐ " : "") + escapeHtml(name) +
+    "<div class='personTz'>" + tz.replace(/_/g, " ") + "</div>" +
+    "<div class='personHours' id='hours_" + (isMe ? "me" : personId) + "'>" + hoursLabel + "</div>" +
+    "</div>";
+
+  var timeHtml = "<div><div class='personTime'><span class='dot " + dotClass + "'></span>" +
+    info.niceTime + "</div><div class='personDay'>" + info.niceDay + "</div></div>";
+
+  row.innerHTML = nameHtml + timeHtml;
+
+  // clicking the hours text lets you change it (yes, using prompt(), it's ugly but it works)
+  var hoursEl = row.querySelector(".personHours");
+  hoursEl.onclick = function () {
+    if (isMe) {
+      editMyHours();
+    } else {
+      editPersonHours(personId);
+    }
+  };
+
+  if (!isMe) {
+    var delBtn = document.createElement("button");
+    delBtn.className = "removeBtn";
+    delBtn.textContent = "remove";
+    delBtn.onclick = function () {
+      removePerson(personId);
+    };
+    row.appendChild(delBtn);
+  }
+
+  return row;
+}
+
+function escapeHtml(text) {
+  var div = document.createElement("div");
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// -------------------- editing working hours --------------------
+
+function editMyHours() {
+  var newStart = prompt("What hour do you start work? (0-23)", myWorkStart);
+  if (newStart === null) return;
+  var newEnd = prompt("What hour do you finish work? (0-23)", myWorkEnd);
+  if (newEnd === null) return;
+
+  myWorkStart = clampHour(newStart, myWorkStart);
+  myWorkEnd = clampHour(newEnd, myWorkEnd);
+
+  document.getElementById("myWorkStart").value = myWorkStart;
+  document.getElementById("myWorkEnd").value = myWorkEnd;
+
+  saveMyHoursToStorage();
+  redrawEverything();
+}
+
+function editPersonHours(personId) {
+  var person = null;
+  for (var i = 0; i < peopleList.length; i++) {
+    if (peopleList[i].id === personId) person = peopleList[i];
+  }
+  if (!person) return;
+
+  var newStart = prompt("What hour does " + person.name + " start work? (0-23)", person.workStart);
+  if (newStart === null) return;
+  var newEnd = prompt("What hour does " + person.name + " finish work? (0-23)", person.workEnd);
+  if (newEnd === null) return;
+
+  person.workStart = clampHour(newStart, person.workStart);
+  person.workEnd = clampHour(newEnd, person.workEnd);
+
+  savePeopleToStorage();
+  redrawEverything();
+}
+
+// makes sure whatever the user typed into the prompt is actually a usable number
+function clampHour(value, fallback) {
+  var num = parseInt(value);
+  if (isNaN(num)) return fallback;
+  if (num < 0) num = 0;
+  if (num > 23) num = 23;
+  return num;
+}
+
+function onMyHoursChange() {
+  myWorkStart = clampHour(document.getElementById("myWorkStart").value, 9);
+  myWorkEnd = clampHour(document.getElementById("myWorkEnd").value, 18);
+  saveMyHoursToStorage();
+  redrawEverything();
+}
+
+// -------------------- adding / removing people --------------------
+
+function addPerson() {
+  var name = document.getElementById("nameInput").value.trim();
+  var typedTz = document.getElementById("tzInput").value;
+  var workStart = clampHour(document.getElementById("newPersonWorkStart").value, 9);
+  var workEnd = clampHour(document.getElementById("newPersonWorkEnd").value, 18);
+
+  if (name === "") {
+    alert("Please type a name first!");
+    return;
+  }
+
+  var tz = resolveTypedTimezone(typedTz);
+  if (!tz) {
+    alert("Couldn't find that timezone, try being more specific (like 'Asia/Tokyo' or just 'Tokyo')");
+    return;
+  }
+
+  var newPerson = {
+    id: Date.now(),
+    name: name,
+    tz: tz,
+    workStart: workStart,
+    workEnd: workEnd
+  };
+
+  peopleList.push(newPerson);
+  savePeopleToStorage();
+
+  document.getElementById("nameInput").value = "";
+  document.getElementById("tzInput").value = "";
+  document.getElementById("newPersonWorkStart").value = 9;
+  document.getElementById("newPersonWorkEnd").value = 18;
+
+  redrawEverything();
+}
+
+function removePerson(id) {
+  var personToRemove = null;
+  for (var i = 0; i < peopleList.length; i++) {
+    if (peopleList[i].id === id) personToRemove = peopleList[i];
+  }
+  if (personToRemove && !confirm("Remove " + personToRemove.name + "?")) {
+    return; // they changed their mind, leave the list alone
+  }
+
+  var newList = [];
+  for (var i = 0; i < peopleList.length; i++) {
+    if (peopleList[i].id !== id) {
+      newList.push(peopleList[i]);
+    }
+  }
+  peopleList = newList;
+  savePeopleToStorage();
+  redrawEverything();
+}
+
+// -------------------- saving to storage --------------------
+
+function savePeopleToStorage() {
+  if (!window.storage) return;
+  try {
+    window.storage.set("worldline_people", JSON.stringify(peopleList), false);
+  } catch (err) {
+    console.log("couldn't save people list:", err);
+  }
+}
+
+function saveMyHoursToStorage() {
+  if (!window.storage) return;
+  try {
+    window.storage.set("worldline_my_hours", JSON.stringify({ start: myWorkStart, end: myWorkEnd }), false);
+  } catch (err) {
+    console.log("couldn't save my hours:", err);
+  }
+}
+
+function loadEverythingFromStorage() {
+  if (!window.storage) {
+    redrawEverything();
+    return;
+  }
+
+  // load people first, then my hours, then draw. nesting these is a little
+  // gross but it works and I didn't want to deal with Promise.all today
+  window.storage.get("worldline_people", false).then(function (result) {
+    if (result && result.value) {
+      try {
+        peopleList = JSON.parse(result.value);
+        // in case this is loading an old v1 save with no working hours saved
+        for (var i = 0; i < peopleList.length; i++) {
+          if (typeof peopleList[i].workStart !== "number") peopleList[i].workStart = 9;
+          if (typeof peopleList[i].workEnd !== "number") peopleList[i].workEnd = 18;
+        }
+      } catch (err) {
+        peopleList = [];
+      }
+    }
+  }).catch(function () {
+    // nothing saved yet, that's fine
+  }).then(function () {
+    return window.storage.get("worldline_my_hours", false);
+  }).then(function (result) {
+    if (result && result.value) {
+      try {
+        var hours = JSON.parse(result.value);
+        myWorkStart = hours.start;
+        myWorkEnd = hours.end;
+        document.getElementById("myWorkStart").value = myWorkStart;
+        document.getElementById("myWorkEnd").value = myWorkEnd;
+      } catch (err) {
+        // ignore, just use defaults
+      }
+    }
+  }).catch(function () {
+    // ignore, just use defaults
+  }).then(function () {
+    redrawEverything();
+  });
+}
+
+// -------------------- slider / date controls --------------------
+
+function onSliderMove() {
+  sliderMinutes = parseInt(document.getElementById("timeSlider").value);
+  redrawEverything();
+}
+
+function jumpToNow() {
+  var now = new Date();
+  pickedDate = getTodayString();
+  document.getElementById("dateInput").value = pickedDate;
+  sliderMinutes = now.getHours() * 60 + now.getMinutes();
+  redrawEverything();
+}
+
+document.getElementById("dateInput").addEventListener("change", function () {
+  pickedDate = this.value;
+  redrawEverything();
+});
+
+// -------------------- finding a good meeting time --------------------
+
+function findBestTimes() {
+  if (peopleList.length === 0) {
+    alert("Add at least one other person first!");
+    return;
+  }
+
+  var everyone = [{ tz: myTimezone, workStart: myWorkStart, workEnd: myWorkEnd }].concat(peopleList);
+
+  var scored = [];
+  for (var minute = 0; minute < 1440; minute += 30) {
+    var pieces = pickedDate.split("-");
+    var midnight = new Date(parseInt(pieces[0]), parseInt(pieces[1]) - 1, parseInt(pieces[2]), 0, 0, 0);
+    var testInstant = new Date(midnight.getTime() + minute * 60000);
+
+    var totalScore = 0;
+    for (var p = 0; p < everyone.length; p++) {
+      var info = getTimeInfo(testInstant, everyone[p].tz, everyone[p].workStart, everyone[p].workEnd);
+      if (info.status === "good") totalScore += 2;
+      if (info.status === "ok") totalScore += 1;
+    }
+
+    scored.push({ minute: minute, score: totalScore });
+  }
+
+  scored.sort(function (a, b) {
+    return b.score - a.score;
+  });
+
+  var picks = [];
+  for (var i = 0; i < scored.length && picks.length < 3; i++) {
+    var candidate = scored[i];
+    var tooClose = false;
+    for (var j = 0; j < picks.length; j++) {
+      if (Math.abs(picks[j].minute - candidate.minute) < 90) {
+        tooClose = true;
+      }
+    }
+    if (!tooClose) {
+      picks.push(candidate);
+    }
+  }
+
+  lastSuggestions = picks;
+  drawSuggestions();
+}
+
+function drawSuggestions() {
+  var box = document.getElementById("suggestionsBox");
+  box.innerHTML = "<strong>Suggested times (click to try one):</strong><br>";
+
+  for (var i = 0; i < lastSuggestions.length; i++) {
+    var pick = lastSuggestions[i];
+    var pieces = pickedDate.split("-");
+    var midnight = new Date(parseInt(pieces[0]), parseInt(pieces[1]) - 1, parseInt(pieces[2]), 0, 0, 0);
+    var instant = new Date(midnight.getTime() + pick.minute * 60000);
+    var myInfo = getTimeInfo(instant, myTimezone, myWorkStart, myWorkEnd);
+
+    var btn = document.createElement("button");
+    btn.className = "suggestionBtn";
+    btn.textContent = myInfo.niceTime + " your time";
+    (function (minuteValue) {
+      btn.onclick = function () {
+        sliderMinutes = minuteValue;
+        redrawEverything();
+      };
+    })(pick.minute);
+
+    box.appendChild(btn);
+  }
+}
+
+// -------------------- copy to clipboard --------------------
+
+function buildMessageText() {
+  var currentInstant = getCurrentInstant();
+  var lines = ["Proposed time:"];
+
+  var myInfo = getTimeInfo(currentInstant, myTimezone, myWorkStart, myWorkEnd);
+  lines.push("- You (" + myTimezone.replace(/_/g, " ") + "): " + myInfo.niceDay + ", " + myInfo.niceTime);
+
+  for (var i = 0; i < peopleList.length; i++) {
+    var person = peopleList[i];
+    var info = getTimeInfo(currentInstant, person.tz, person.workStart, person.workEnd);
+    lines.push("- " + person.name + " (" + person.tz.replace(/_/g, " ") + "): " + info.niceDay + ", " + info.niceTime);
+  }
+
+  return lines.join("\n");
+}
+
+function copyMessage() {
+  var text = buildMessageText();
+  copyTextToClipboard(text, "Copied! Paste it into Slack or an email.");
+  document.getElementById("copyPreview").textContent = text;
+}
+
+// pulled the actual copy logic into its own function since I was doing this
+// same try/fallback thing in two places
+function copyTextToClipboard(text, successMessage) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () {
+      alert(successMessage);
+    }).catch(function () {
+      oldSchoolCopy(text, successMessage);
+    });
+  } else {
+    oldSchoolCopy(text, successMessage);
+  }
+}
+
+function oldSchoolCopy(text, successMessage) {
+  var textarea = document.createElement("textarea");
+  textarea.value = text;
+  document.body.appendChild(textarea);
+  textarea.select();
+  document.execCommand("copy");
+  document.body.removeChild(textarea);
+  alert(successMessage);
+}
+
+function togglePreview() {
+  var preview = document.getElementById("copyPreview");
+  var btn = document.getElementById("previewToggleBtn");
+  preview.textContent = buildMessageText();
+  if (preview.style.display === "block") {
+    preview.style.display = "none";
+    btn.textContent = "Show preview";
+  } else {
+    preview.style.display = "block";
+    btn.textContent = "Hide preview";
+  }
+}
+
+// -------------------- shareable links (new in v1) --------------------
+
+function buildShareLink() {
+  var payload = { people: peopleList };
+  // btoa needs plain ascii, so encodeURIComponent first to be safe with names that have weird characters
+  var encoded = btoa(encodeURIComponent(JSON.stringify(payload)));
+  return location.origin + location.pathname + "?data=" + encoded;
+}
+
+function copyShareLink() {
+  if (peopleList.length === 0) {
+    alert("Add some people first, then the link will actually have something in it.");
+    return;
+  }
+  var link = buildShareLink();
+  copyTextToClipboard(link, "Link copied! Whoever opens it will see your people list too.");
+}
+
+// checks the URL for a ?data= param when the page first loads
+function checkForSharedData() {
+  var params = new URLSearchParams(location.search);
+  var data = params.get("data");
+  if (!data) return false;
+
+  try {
+    var decoded = JSON.parse(decodeURIComponent(atob(data)));
+    if (decoded && decoded.people && decoded.people.length > 0) {
+      var wantsToLoad = confirm(
+        "This link has " + decoded.people.length + " saved people in it. Load them? " +
+        "(this will replace your current list)"
+      );
+      if (wantsToLoad) {
+        peopleList = decoded.people;
+        savePeopleToStorage();
+        return true;
+      }
+    }
+  } catch (err) {
+    console.log("couldn't read the shared link data:", err);
+  }
+  return false;
+}
+
+// -------------------- kick everything off --------------------
+
+pickedDate = getTodayString();
+document.getElementById("dateInput").value = pickedDate;
+
+var rightNow = new Date();
+sliderMinutes = rightNow.getHours() * 60 + rightNow.getMinutes();
+
+fillTimezoneDropdown();
+
+document.getElementById("nameInput").focus(); // so you can just start typing when the page opens
+
+var loadedFromLink = checkForSharedData();
+if (loadedFromLink) {
+  // already have peopleList set from the link, just draw it
+  redrawEverything();
+} else {
+  // otherwise pull from storage like normal
+  loadEverythingFromStorage();
+}
+
+</script>
+</body>
+</html>
